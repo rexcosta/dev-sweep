@@ -73,6 +73,8 @@ A custom rule needs `paths` (`~` and `*` work), or a `projectFolder` with `marke
 
 A setting that `devsweep` doesn't know is an error, and so is an unknown rule in `disabledRules`. Otherwise nobody would notice a typo, and a misspelled `exclude` would protect nothing. Only `devsweep rules` goes on with an unknown rule, so that you can look up the right id.
 
+A folder in `exclude` that isn't there is no error, because its disk may not be connected. But `scan` and `clean` name it, so that you notice a typo.
+
 A rule in `disabledRules` is still cleaned when you name it, as in `devsweep clean maven-local`.
 
 ## Library

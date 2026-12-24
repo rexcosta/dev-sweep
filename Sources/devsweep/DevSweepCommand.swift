@@ -44,6 +44,7 @@ struct Scan: AsyncParsableCommand {
         } else {
             Output.printReport(report, details: details)
         }
+        Output.warnAboutMissingExclusions(of: setup.options)
     }
 }
 
@@ -107,10 +108,13 @@ struct Clean: AsyncParsableCommand {
         guard !picked.isEmpty else {
             print("Nothing to clean.")
             Output.printUnread(report.unreadFolders)
+            Output.warnAboutMissingExclusions(of: options)
             return
         }
         Output.printPlan(picked, trash: trash, dryRun: dryRun)
         Output.printUnread(report.unreadFolders)
+        Output.warnAboutMissingExclusions(of: options)
+        print()
 
         if !dryRun && !yes {
             guard isatty(STDIN_FILENO) != 0 else {
