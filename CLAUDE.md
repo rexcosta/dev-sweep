@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Use Xcode's toolchain for every build and test. `xcode-select` points at the Command Line Tools, which have no XCTest, so the test targets don't compile there. That failure is not a code bug.
+Use Xcode's toolchain for every build and test. The Command Line Tools have no XCTest, so the test targets don't compile while `xcode-select` points there. That failure is not a code bug.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -40,7 +40,7 @@ Rules say where junk is, the engine measures it, the consumer picks from the rep
 
 ### Cleaning
 
-- `clean(_:mode:within:)` takes the picked findings and a limit, the `ScanOptions`. It keeps only what each rule finds again right now, and only where a scan with these options may look. The rest comes back in `failures`, each with its reason.
+- `clean(_:mode:within:)` takes the picked findings and a limit, the `ScanOptions`. It keeps only what each rule finds again right now, and only where a scan with these options may look. The rest comes back in `failures`, each with its reason. Only report-only findings are left out without one.
 - There is no way to clean without a limit, so that nobody can forget it. Don't add one.
 - Paths are compared after links are followed, so a link can't lead outside the limit.
 - A rule with a `.run` command asks its tool again before the command runs.
@@ -56,12 +56,12 @@ Rules say where junk is, the engine measures it, the consumer picks from the rep
 
 ### The command-line tool
 
-`DevSweepCommand.swift` has the commands `scan`, `clean` and `rules`, `Options.swift` the options and the config file, and `Output.swift` everything that is printed. `clean` lists every path and asks before it deletes. It runs `review` rules only when they are named.
+`DevSweepCommand.swift` has the commands `scan`, `clean` and `rules` with their own options, `Options.swift` the options that they share and the config file, and `Output.swift` the reports, lists and warnings. `clean` lists every path and asks before it deletes. It runs `review` rules only when they are named.
 
 ## Rules
 
 - Scans only read: a rule gets a `ScanContext`, which has no remover.
-- Nothing that is a symlink, or is behind one, is found or followed. It could lead anywhere.
+- Nothing that is a symlink, or is behind one, is found or followed. It could lead anywhere. Links above a project folder or the home folder are fine, and so is one at the top of the disk, where macOS itself links `/tmp` and `/var`.
 - Never build a command from a string or run it through a shell: `CommandRunning` gets the arguments one by one.
 - The package needs nothing of the apps that use it, and doesn't name them.
 - Keep `README.md` in step with changes to public behavior.
@@ -74,7 +74,7 @@ XCTest, not Swift Testing. No test may look at real files of the Mac, run a real
 - **The made-up Mac:** `makeFakeMachine()` makes a home folder in a temporary folder. `engine()` works on it with `FakeCommands`, where a command without an answer acts like a tool that isn't installed.
 - **The rules in a test:** `scan(_:)` uses only the rules that stay in the home folder and the projects (`hermeticRuleIDs`), unless the test names its rules. A scan with every rule would look at real places, such as `/opt/homebrew/var`.
 - **Other disks:** `FakeDisk` is for places outside the home folder. `lock(_:)` takes away the permissions of a folder until the test ends.
-- **The tool:** `devsweepTests` checks what `devsweep` prints.
+- **The tool:** `devsweepTests` checks what `devsweep` prints, what it takes from the config file and what `clean` picks.
 
 ## Docs
 
