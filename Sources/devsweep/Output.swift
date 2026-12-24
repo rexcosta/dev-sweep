@@ -131,6 +131,24 @@ enum Output {
         print("\n" + unread(folders))
     }
 
+    /// Names the excluded folders that aren't there. It goes to stderr, because it's about the config file
+    /// and not part of the report.
+    static func warnAboutMissingExclusions(of options: ScanOptions) {
+        guard let text = missingExclusions(of: options) else { return }
+        fflush(stdout)
+        FileHandle.standardError.write(Data("\n\(text)\n".utf8))
+    }
+
+    /// Nil when nothing is missing. A folder behind a locked one isn't named, because nobody can tell.
+    static func missingExclusions(of options: ScanOptions) -> String? {
+        let disk = LocalFileSystem()
+        let missing = options.excludedFolders.filter { disk.kind(of: $0) == nil && !disk.isBehindLockedFolder($0) }
+        guard !missing.isEmpty else { return nil }
+        let lines = missing.map { "  \(CLIPaths.display($0))" }
+        return (["These folders in `exclude` aren't there. Check the spelling, or connect their disk:"] + lines)
+            .joined(separator: "\n")
+    }
+
     static func unread(_ folders: [UnreadFolder]) -> String {
         let lines = folders.map { "  \(CLIPaths.display($0.url)): \(text(of: $0.reason))" }
         return (["Couldn't read:"] + lines).joined(separator: "\n")

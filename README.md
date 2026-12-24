@@ -73,6 +73,8 @@ A custom rule needs `paths` (`~` and `*` work), or a `projectFolder` with `marke
 
 A setting that `devsweep` doesn't know is an error, and so is an unknown rule in `disabledRules`. Otherwise nobody would notice a typo, and a misspelled `exclude` would protect nothing. Only `devsweep rules` goes on with an unknown rule, so that you can look up the right id.
 
+A folder in `exclude` that isn't there is no error, because its disk may not be connected. But `scan` and `clean` name it, so that you notice a typo.
+
 A rule in `disabledRules` is still cleaned when you name it, as in `devsweep clean maven-local`.
 
 ## Library
@@ -112,7 +114,7 @@ print("Moved \(result.freedBytes) bytes to the Trash")
 
 A `Finding` lists the exact items cleaning would touch. To clean only some of them, pass a copy with fewer `items`. Before deleting, the engine checks every item against what its rule finds right now, so an old or edited report can't remove anything else.
 
-`clean` also needs `ScanOptions`, and they are its limit: it leaves alone what isn't found by their rules, isn't in their project folders, or is in one of their excluded folders. Links are followed before paths are compared, so a link can't lead outside. What it refuses is in `failures`, each with the reason, and the rest is cleaned. An app that lets people choose folders passes the ones chosen at that moment.
+`clean` also needs `ScanOptions`, and they are its limit: it leaves alone what isn't found by their rules, isn't in their project folders, or is in one of their excluded folders. Links are followed before paths are compared, so a link can't lead outside. What it refuses is in `failures`, each with the reason, and the rest is cleaned. Report-only findings are skipped, and aren't listed there. An app that lets people choose folders passes the ones chosen at that moment.
 
 To use it in an app, add `https://github.com/rexcosta/dev-sweep` in Xcode (File ▸ Add Package Dependencies…) and link `DevSweepKit`. From another package: `.package(url: "https://github.com/rexcosta/dev-sweep", from: "1.0.0")` and `.product(name: "DevSweepKit", package: "dev-sweep")`.
 
@@ -162,7 +164,7 @@ And underneath:
 - Nothing is removed unless the consumer passes it to `clean`. The CLI shows the list and asks first.
 - Before removing, every item is checked again against what its rule finds right now, and against the limit that the consumer passes: rules, project folders and excluded folders.
 - A guard refuses `~`, `~/Library`, `~/.gradle` and similar top-level folders, system folders, and anything inside `.git`, `.ssh` or `.gnupg`.
-- Symlinks are never followed. When a place to look in is one, such as `~/.gradle` after you moved it to another disk, the scan says so.
+- Symlinks are never followed, except on the way to a project folder or to your home folder, and at the top of the disk, where macOS itself links `/tmp` and `/var`. When a place to look in is itself a link, such as `~/.gradle` after you moved it to another disk, the scan says so.
 - Rails and Postgres logs are emptied in place, so running servers keep writing. `.keep`, `.gitkeep` and `.gitignore` files stay when a folder is emptied.
 - Docker and simulators for removed iOS versions are only cleaned through their own commands. If Docker works with another machine, because of its context or `DOCKER_HOST`, nothing is measured or cleaned there, and the scan says so.
 - Report-only rules (Postgres data, emulators, Ruby and Node versions, Docker volumes) are never cleaned. They show the size and say which tool to use.
