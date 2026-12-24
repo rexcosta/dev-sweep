@@ -131,7 +131,7 @@ public enum Safety: String, Sendable, Hashable, Codable, CaseIterable, Comparabl
     case safe
     /// Rebuilt automatically, but costs a big download or a slow build: Gradle caches, node_modules, Docker images.
     case caution
-    /// May hold something you can't get back: archives with dSYMs, emulators, Postgres data.
+    /// May hold something you can't get back: archives with dSYMs, emulators, stopped Docker containers, Postgres data.
     case review
 
     public static func < (lhs: Safety, rhs: Safety) -> Bool {

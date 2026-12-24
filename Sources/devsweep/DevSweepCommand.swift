@@ -103,9 +103,7 @@ struct Clean: AsyncParsableCommand {
         }
 
         let report = try await Output.scan(setup.engine, options, showProgress: true)
-        let picked = report.findings.filter { finding in
-            finding.rule.strategy != .reportOnly && finding.rule.safety <= maxSafety
-        }
+        let picked = Self.pick(from: report.findings, upTo: maxSafety)
         guard !picked.isEmpty else {
             print("Nothing to clean.")
             Output.printUnread(report.unreadFolders)
@@ -145,6 +143,11 @@ struct Clean: AsyncParsableCommand {
         if !result.failures.isEmpty {
             throw ExitCode.failure
         }
+    }
+
+    /// What `clean` takes from a report: nothing above this level, and nothing that is report-only.
+    static func pick(from findings: [Finding], upTo level: Safety) -> [Finding] {
+        findings.filter { $0.rule.strategy != .reportOnly && $0.rule.safety <= level }
     }
 }
 

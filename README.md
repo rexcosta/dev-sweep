@@ -152,7 +152,7 @@ Or add it to the per-ecosystem files in `Sources/DevSweepKit/Catalog`.
 
 - **safe**: rebuilt automatically at little cost (build folders, DerivedData, logs).
 - **caution**: rebuilt automatically, but costs a big download or a slow build (Gradle caches, node_modules, Docker images).
-- **review**: may hold something you can't get back (archives with dSYMs, emulators, Postgres data). The CLI only cleans these when you name the rule.
+- **review**: may hold something you can't get back (archives with dSYMs, emulators, stopped Docker containers, Postgres data). The CLI only cleans these when you name the rule.
 
 And underneath:
 
@@ -216,7 +216,7 @@ And underneath:
 | Rule | Safety | Where | Cleaning |
 |---|---|---|---|
 | `docker-build-cache` | caution | `docker system df` (Build Cache) | runs `docker builder prune --all --force` |
-| `docker-containers` | caution | `docker system df` (Containers) | runs `docker container prune --force` |
+| `docker-containers` | review | `docker system df` (Containers) | runs `docker container prune --force` |
 | `docker-images` | caution | `docker system df` (Images) | runs `docker image prune --all --force` |
 | `docker-volumes` | review | `docker system df` (Local Volumes) | report only |
 
