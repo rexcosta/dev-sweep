@@ -59,6 +59,11 @@ struct CLIConfig: Codable {
 
     static let defaultPath = "~/.config/devsweep/config.json"
 
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+        case projectRoots, exclude, maxDepth, disabledRules, rules
+    }
+
+    /// Stops at a setting that it doesn't know, because a misspelled `exclude` would protect nothing.
     static func load(path: String?) throws -> CLIConfig {
         let url = CLIPaths.url(path ?? defaultPath)
         guard FileManager.default.fileExists(atPath: url.path) else {
@@ -67,11 +72,22 @@ struct CLIConfig: Codable {
             }
             return CLIConfig()
         }
+        let config: CLIConfig
+        let written: [String: Any]
         do {
-            return try JSONDecoder().decode(CLIConfig.self, from: Data(contentsOf: url))
+            let data = try Data(contentsOf: url)
+            config = try JSONDecoder().decode(CLIConfig.self, from: data)
+            written = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        } catch let error as SweepError {
+            throw ValidationError("In \(url.path), \(error.localizedDescription)")
         } catch {
             throw ValidationError("Couldn't read \(url.path): \(error)")
         }
+        if let unknown = written.keys.filter({ CodingKeys(stringValue: $0) == nil }).min() {
+            let known = CodingKeys.allCases.map { $0.rawValue }.joined(separator: ", ")
+            throw ValidationError("Unknown setting '\(unknown)' in \(url.path). Use one of: \(known).")
+        }
+        return config
     }
 }
 
@@ -90,7 +106,12 @@ struct Setup {
         let engine = SweepEngine(providers: providers)
 
         let disabled = Set(config.disabledRules ?? [])
-        let enabledIDs = try Set(engine.rules().map { $0.id }).subtracting(disabled)
+        let ids = try Set(engine.rules().map { $0.id })
+        // `devsweep rules` has no scope. It goes on, because that's where people look up the right id.
+        if scope != nil, let unknown = disabled.subtracting(ids).min() {
+            throw ValidationError("Unknown rule '\(unknown)' in disabledRules of the config file. Run `devsweep rules` to see them all.")
+        }
+        let enabledIDs = ids.subtracting(disabled)
         let flagRoots = scope?.roots ?? []
         let rootPaths = flagRoots.isEmpty ? (config.projectRoots ?? []) : flagRoots
         let ecosystems = Set(rules.ecosystems.compactMap { Ecosystem(rawValue: $0) })

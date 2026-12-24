@@ -71,6 +71,8 @@ devsweep scan --json > report.json
 
 A custom rule needs `paths` (`~` and `*` work), or a `projectFolder` with `markers`. `clean` is `delete` (the default), `contents`, `truncate` (needs `matching`) or `report`. `safety` defaults to `caution`.
 
+A setting that `devsweep` doesn't know is an error, and so is an unknown rule in `disabledRules`. Otherwise nobody would notice a typo, and a misspelled `exclude` would protect nothing. Only `devsweep rules` goes on with an unknown rule, so that you can look up the right id.
+
 ## Library
 
 ```swift
