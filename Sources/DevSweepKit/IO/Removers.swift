@@ -21,8 +21,8 @@ public struct PermanentRemover: ItemRemoving {
     }
 }
 
-/// Moves to the Trash, so you can still get things back. Logs are still emptied in place,
-/// because a running server keeps writing to the file it has open.
+/// Moves to the Trash, so you can still get things back. The logs of a server are still emptied in place,
+/// because a running one keeps writing to the file it has open.
 public struct TrashRemover: ItemRemoving {
     public init() {}
 

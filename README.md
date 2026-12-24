@@ -29,18 +29,18 @@ cp .build/release/devsweep ~/.local/bin/
 |---|---|
 | `devsweep` or `devsweep scan` | Shows what's taking space, grouped by ecosystem, and which folders it couldn't read. Changes nothing. |
 | `devsweep clean` | Cleans every **safe** rule. Shows the list and asks first. |
-| `devsweep clean --level caution` | Also cleans caches you'd download again. |
+| `devsweep clean --level caution` | Also cleans every **caution** rule: what costs a download or a slow build. |
 | `devsweep clean <rule> …` | Cleans just those rules, **review** ones included. |
 | `devsweep rules` | Lists every place it checks and what cleaning does there. |
 
 Options:
 
-- `--older-than <days>`: only things unchanged for that long. Docker and simulators are skipped then.
+- `--older-than <days>`: only things unchanged for that long. Docker and simulators for removed iOS versions are skipped then.
 - `--only <ecosystem>`: repeatable. `xcode`, `android`, `kotlin`, `docker`, `rails`, `postgres`, `node`, `ide`, `homebrew`, `custom`.
 - `--root <folder>`: where your projects are, repeatable. Default: `~/Developer`, `~/Projects`, `~/Code`, `~/AndroidStudioProjects`, `~/IdeaProjects` and a few more, whichever exist.
 - `--depth <levels>`: how deep to look for projects in each root (default 6).
 - `scan --details` lists every folder; `scan --json` prints the report as JSON.
-- `clean --dry-run` changes nothing, `clean --trash` moves things to the Trash (logs, Docker and simulators are still cleaned for good), `clean --yes` skips the question.
+- `clean --dry-run` changes nothing, `clean --trash` moves things to the Trash (logs that are emptied in place, Docker and simulators for removed iOS versions are still cleaned for good), `clean --yes` skips the question.
 - `--config <file>` uses another config file.
 
 ```sh
@@ -72,6 +72,8 @@ devsweep scan --json > report.json
 A custom rule needs `paths` (`~` and `*` work), or a `projectFolder` with `markers`. `clean` is `delete` (the default), `contents`, `truncate` (needs `matching`) or `report`. `safety` defaults to `caution`.
 
 A setting that `devsweep` doesn't know is an error, and so is an unknown rule in `disabledRules`. Otherwise nobody would notice a typo, and a misspelled `exclude` would protect nothing. Only `devsweep rules` goes on with an unknown rule, so that you can look up the right id.
+
+A rule in `disabledRules` is still cleaned when you name it, as in `devsweep clean maven-local`.
 
 ## Library
 
@@ -106,7 +108,7 @@ print("Moved \(result.freedBytes) bytes to the Trash")
 
 `ScanReport`, `Finding` and `CleanResult` are `Codable` and `Hashable`, so you can save reports, compare them over time or send them as JSON.
 
-`report.unreadFolders` has the folders that the scan had to read and couldn't, each with its reason: `noPermission`, `notFound` for a project folder that isn't there, or `link` for a project folder or a fixed place that is a link, or is behind one. Show them, because otherwise it looks as if there were nothing to clean. Three things aren't in the list: a fixed place that isn't there, which only means that you don't use that tool; a link inside a project folder; and a locked folder deep inside something that was measured, so that its size is too small.
+`report.unreadFolders` has the folders that the scan had to read and couldn't, each with its reason: `noPermission`, `notFound` for a project folder that isn't there, or `link` for a project folder that is a link, and for a fixed place that is one or is behind one. Show them, because otherwise it looks as if there were nothing to clean. Three things aren't in the list: a fixed place that isn't there, which only means that you don't use that tool; a link inside a project folder; and a locked folder deep inside something that was measured, so that its size is too small.
 
 A `Finding` lists the exact items cleaning would touch. To clean only some of them, pass a copy with fewer `items`. Before deleting, the engine checks every item against what its rule finds right now, so an old or edited report can't remove anything else.
 
@@ -127,7 +129,7 @@ To use it in an app, add `https://github.com/rexcosta/dev-sweep` in Xcode (File 
 | `CommandRunning` | Runs `docker` and `xcrun` | `ProcessRunner` |
 | `Sweeper` | The engine | `SweepEngine` |
 
-Storage a tool owns (Docker, simulators) implements `locate` itself, returns `.tool(reclaimableBytes:)` and cleans with a `.run(command:)` strategy.
+Storage a tool owns (Docker, simulators for removed iOS versions) implements `locate` itself, returns `.tool(reclaimableBytes:)` and cleans with a `.run(command:)` strategy.
 
 ### Adding a rule
 
@@ -161,8 +163,8 @@ And underneath:
 - Before removing, every item is checked again against what its rule finds right now, and against the limit that the consumer passes: rules, project folders and excluded folders.
 - A guard refuses `~`, `~/Library`, `~/.gradle` and similar top-level folders, system folders, and anything inside `.git`, `.ssh` or `.gnupg`.
 - Symlinks are never followed. When a place to look in is one, such as `~/.gradle` after you moved it to another disk, the scan says so.
-- Logs are emptied in place, so running servers keep writing. `.keep` and `.gitkeep` files stay.
-- Docker and simulators are only cleaned through their own commands. If Docker works with another machine, because of its context or `DOCKER_HOST`, nothing is measured or cleaned there, and the scan says so.
+- Rails and Postgres logs are emptied in place, so running servers keep writing. `.keep`, `.gitkeep` and `.gitignore` files stay when a folder is emptied.
+- Docker and simulators for removed iOS versions are only cleaned through their own commands. If Docker works with another machine, because of its context or `DOCKER_HOST`, nothing is measured or cleaned there, and the scan says so.
 - Report-only rules (Postgres data, emulators, Ruby and Node versions, Docker volumes) are never cleaned. They show the size and say which tool to use.
 
 ## What it watches
@@ -264,6 +266,6 @@ And underneath:
 swift test
 ```
 
-The tests run against a fake home folder in a temporary directory, with fake `docker` and `xcrun` answers. They never read or touch your real files.
+The tests run against a fake home folder in a temporary directory, with fake `docker` answers. They never read or touch your real files.
 
 If `swift test` can't find `XCTest`, put `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of it.
