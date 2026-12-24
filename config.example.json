@@ -1,0 +1,23 @@
+{
+  "projectRoots": ["~/Developer", "~/work"],
+  "exclude": ["~/Developer/archive"],
+  "maxDepth": 6,
+  "disabledRules": ["maven-local"],
+  "rules": [
+    {
+      "id": "fastlane-output",
+      "title": "fastlane test output",
+      "safety": "safe",
+      "projectFolder": "fastlane/test_output",
+      "markers": ["fastlane/Fastfile"]
+    },
+    {
+      "id": "my-app-logs",
+      "title": "MyApp logs",
+      "safety": "safe",
+      "paths": ["~/Library/Logs/MyApp"],
+      "clean": "contents",
+      "matching": "*.log"
+    }
+  ]
+}
