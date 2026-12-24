@@ -15,7 +15,7 @@ struct DevSweepCommand: AsyncParsableCommand {
         discussion: """
         Start with `devsweep scan`, then clean what you want:
           devsweep clean                                     everything marked safe
-          devsweep clean --level caution                     …plus caches you'd download again
+          devsweep clean --level caution                     …plus what costs a download or a slow build
           devsweep clean xcode-derived-data --older-than 14  one rule, keeping recent work
         """,
         subcommands: [Scan.self, Clean.self, ListRules.self],
@@ -56,16 +56,16 @@ struct Clean: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Rule ids to clean. `devsweep rules` lists them.")
+    @Argument(help: ArgumentHelp("Rule ids to clean. `devsweep rules` lists them.", valueName: "rule"))
     var ruleIDs: [String] = []
 
     @OptionGroup var ruleOptions: RuleOptions
     @OptionGroup var scope: ScopeOptions
 
-    @Option(help: "safe, or caution to include caches you'd download again. Ignored when you name rules.")
+    @Option(help: "safe, or caution to include what costs a download or a slow build. Ignored when you name rules.")
     var level: String = "safe"
 
-    @Flag(help: "Move to the Trash instead of deleting. Logs, Docker and simulators are still cleaned for good.")
+    @Flag(help: "Move to the Trash instead of deleting. Logs that are emptied in place, Docker and simulators for removed iOS versions are still cleaned for good.")
     var trash = false
 
     @Flag(help: "Show what would be cleaned and change nothing.")
@@ -103,9 +103,7 @@ struct Clean: AsyncParsableCommand {
         }
 
         let report = try await Output.scan(setup.engine, options, showProgress: true)
-        let picked = report.findings.filter { finding in
-            finding.rule.strategy != .reportOnly && finding.rule.safety <= maxSafety
-        }
+        let picked = Self.pick(from: report.findings, upTo: maxSafety)
         guard !picked.isEmpty else {
             print("Nothing to clean.")
             Output.printUnread(report.unreadFolders)
@@ -145,6 +143,11 @@ struct Clean: AsyncParsableCommand {
         if !result.failures.isEmpty {
             throw ExitCode.failure
         }
+    }
+
+    /// What `clean` takes from a report: nothing above this level, and nothing that is report-only.
+    static func pick(from findings: [Finding], upTo level: Safety) -> [Finding] {
+        findings.filter { $0.rule.strategy != .reportOnly && $0.rule.safety <= level }
     }
 }
 

@@ -6,7 +6,7 @@ import Darwin
 import Glibc
 #endif
 
-/// Everything the tool prints.
+/// The reports, lists and notes that the tool prints.
 enum Output {
     static let colors = isatty(STDOUT_FILENO) != 0 && ProcessInfo.processInfo.environment["NO_COLOR"] == nil
     static let progressEnabled = isatty(STDERR_FILENO) != 0
@@ -86,7 +86,7 @@ enum Output {
 
         Clean with:
           devsweep clean                     everything marked safe
-          devsweep clean --level caution     …plus caches you'd download again
+          devsweep clean --level caution     …plus what costs a download or a slow build
           devsweep clean <rule> --older-than 30
           devsweep clean --dry-run           see the list first
         """))
@@ -182,7 +182,7 @@ enum Output {
         return lines.joined(separator: "\n")
     }
 
-    /// Logs are emptied in place and tools clean up after themselves, so neither ends up in the Trash.
+    /// What is emptied in place, or cleaned by its own tool, doesn't end up in the Trash.
     private static func goesToTrash(_ strategy: CleanStrategy) -> Bool {
         switch strategy {
         case .delete, .deleteContents: return true

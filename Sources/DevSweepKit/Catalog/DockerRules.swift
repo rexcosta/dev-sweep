@@ -19,8 +19,9 @@ public struct DockerRules: RuleProvider {
             ),
             DockerStorageRule(
                 info: RuleInfo(
-                    id: "docker-containers", title: "Stopped Docker containers", ecosystem: .docker, safety: .caution,
-                    strategy: .run(command: ["docker", "container", "prune", "--force"])
+                    id: "docker-containers", title: "Stopped Docker containers", ecosystem: .docker, safety: .review,
+                    strategy: .run(command: ["docker", "container", "prune", "--force"]),
+                    note: "What a container saved outside a volume is gone for good."
                 ),
                 row: "Containers", usage: usage
             ),

@@ -2,7 +2,7 @@
 //  DevSweepProtocols.swift
 //  DevSweepKit
 //
-//  Contracts only, no implementation yet.
+//  The protocols of DevSweepKit, and the values that they pass on.
 //  Needs a package with `platforms: [.macOS(.v13)]` (async/await and Duration).
 //
 //  A Mac app and a command-line tool use it the same way:
@@ -24,7 +24,7 @@ import Foundation
 /// A rule only says where its junk is. It never measures or deletes anything itself.
 ///
 /// Most rules adopt `PathRule` or `ProjectRule` and get `locate` from a default implementation.
-/// Tool-owned storage (Docker, simulators) implements `locate` itself and returns `.tool`.
+/// Tool-owned storage (Docker, simulators for removed iOS versions) implements `locate` itself and returns `.tool`.
 public protocol CleanupRule: Sendable {
     var info: RuleInfo { get }
 
@@ -115,7 +115,7 @@ public protocol Sweeper: Sendable {
     ///
     /// `options` is the limit: only what a scan with these options may look at is cleaned. That is, what
     /// their rules find, in their project folders, and nothing in their excluded folders. Links are followed
-    /// before paths are compared, so a link can't lead outside. The age isn't checked again.
+    /// before paths are compared, so a link can't lead outside. Only the age and the depth aren't checked again.
     func clean(_ findings: [Finding], mode: CleanMode, within options: ScanOptions) -> AsyncThrowingStream<CleanEvent, any Error>
 }
 
@@ -131,7 +131,7 @@ public enum Safety: String, Sendable, Hashable, Codable, CaseIterable, Comparabl
     case safe
     /// Rebuilt automatically, but costs a big download or a slow build: Gradle caches, node_modules, Docker images.
     case caution
-    /// May hold something you can't get back: archives with dSYMs, emulators, Postgres data.
+    /// May hold something you can't get back: archives with dSYMs, emulators, stopped Docker containers, Postgres data.
     case review
 
     public static func < (lhs: Safety, rhs: Safety) -> Bool {
@@ -259,8 +259,8 @@ public struct UnreadFolder: Sendable, Hashable, Codable, Identifiable {
         case noPermission
         /// It isn't there. Only for project folders: a fixed place that isn't there is normal.
         case notFound
-        /// It's a link: a project folder, a fixed place, or a folder on the way to one. A scan doesn't follow links,
-        /// because they can lead anywhere.
+        /// It's a link: a project folder, a fixed place, or a folder on the way to a fixed place. A scan doesn't
+        /// follow links, because they can lead anywhere.
         case link
     }
 

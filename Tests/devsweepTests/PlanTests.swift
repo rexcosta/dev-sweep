@@ -24,6 +24,18 @@ final class PlanTests: XCTestCase {
         XCTAssertFalse(plan.contains("(moved to the Trash)"), plan)
     }
 
+    func testCautionDoesntRemoveStoppedContainers() {
+        let findings = DockerRules().rules().map { rule in
+            Finding(rule: rule.info, location: nil, items: [], usage: DiskUsage(bytes: 1_000, lastModified: nil))
+        }
+
+        let plan = Output.plan(Clean.pick(from: findings, upTo: .caution), trash: false, dryRun: false)
+
+        XCTAssertTrue(plan.contains("docker image prune"), plan)
+        // What a container saved outside a volume can't come back.
+        XCTAssertFalse(plan.contains("docker container prune"), plan)
+    }
+
     func testFoldersThatCouldntBeReadAreNamedWithTheirReason() {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let text = Output.unread([

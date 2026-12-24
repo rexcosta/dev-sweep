@@ -72,6 +72,41 @@ public struct RuleSpec: Codable, Sendable, Hashable {
         self.note = note
     }
 
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+        case id, title, ecosystem, safety, paths, projectFolder, markers, clean, matching, note
+    }
+
+    /// A setting as it's written, even if a rule has no such setting.
+    private struct WrittenKey: CodingKey {
+        let stringValue: String
+        var intValue: Int? { nil }
+
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    /// Refuses a setting that a rule doesn't have. With a misspelled `matching`, a rule would clean
+    /// a whole folder, and not only some of its files.
+    public init(from decoder: any Decoder) throws {
+        let settings = try decoder.container(keyedBy: CodingKeys.self)
+        id = try settings.decode(String.self, forKey: .id)
+        title = try settings.decodeIfPresent(String.self, forKey: .title)
+        ecosystem = try settings.decodeIfPresent(Ecosystem.self, forKey: .ecosystem)
+        safety = try settings.decodeIfPresent(Safety.self, forKey: .safety)
+        paths = try settings.decodeIfPresent([String].self, forKey: .paths)
+        projectFolder = try settings.decodeIfPresent(String.self, forKey: .projectFolder)
+        markers = try settings.decodeIfPresent([String].self, forKey: .markers)
+        clean = try settings.decodeIfPresent(String.self, forKey: .clean)
+        matching = try settings.decodeIfPresent(String.self, forKey: .matching)
+        note = try settings.decodeIfPresent(String.self, forKey: .note)
+
+        let written = try decoder.container(keyedBy: WrittenKey.self).allKeys.map { $0.stringValue }
+        if let unknown = written.filter({ CodingKeys(stringValue: $0) == nil }).min() {
+            let known = CodingKeys.allCases.map { $0.rawValue }.joined(separator: ", ")
+            throw SweepError.invalidRule("\(id): unknown setting \"\(unknown)\". Use one of: \(known).")
+        }
+    }
+
     public func makeRule() throws -> any CleanupRule {
         guard !id.isEmpty, !id.contains(" ") else {
             throw SweepError.invalidRule("Rule ids can't be empty or contain spaces: \"\(id)\"")

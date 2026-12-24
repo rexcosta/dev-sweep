@@ -589,6 +589,27 @@ final class DevSweepKitTests: XCTestCase {
         XCTAssertThrowsError(try RuleSpec(id: "nowhere").makeRule())
     }
 
+    func testACustomRuleWithAnUnknownSettingIsRefused() {
+        // Without `matching`, this rule would empty the whole folder and not only delete its logs.
+        let json = #"""
+        [ { "id": "my-app-logs", "paths": ["~/Library/Logs/MyApp"], "clean": "contents", "matchng": "*.log" } ]
+        """#
+
+        XCTAssertThrowsError(try JSONRuleProvider(data: Data(json.utf8))) { error in
+            let reason = error.localizedDescription
+            XCTAssertTrue(reason.contains("my-app-logs") && reason.contains("matchng"), reason)
+        }
+    }
+
+    func testEverySettingOfACustomRuleIsRead() throws {
+        let spec = RuleSpec(
+            id: "every", title: "Every setting", ecosystem: .node, safety: .review, paths: ["~/a"], projectFolder: "b",
+            markers: ["c"], clean: "contents", matching: "*.d", note: "e"
+        )
+
+        XCTAssertEqual(try JSONDecoder().decode(RuleSpec.self, from: JSONEncoder().encode(spec)), spec)
+    }
+
     func testDuplicateRuleIDsAreRejected() {
         let copy = JSONRuleProvider(specs: [RuleSpec(id: "xcode-derived-data", paths: ["~/x"])])
         XCTAssertThrowsError(try engine(extra: [copy]).rules())

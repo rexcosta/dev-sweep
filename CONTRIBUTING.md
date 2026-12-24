@@ -17,7 +17,7 @@ swift test
 
 If the tests don't compile with the Command Line Tools, use Xcode's toolchain: put `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` in front of the command.
 
-The tests don't look at your real files, and they don't need Docker or the network. They use a made-up home folder in a temporary folder, and made-up answers from `docker` and `xcrun`.
+The tests don't look at your real files, and they don't need Docker or the network. They use a made-up home folder in a temporary folder, and made-up answers from `docker`.
 
 ## Try a change
 
